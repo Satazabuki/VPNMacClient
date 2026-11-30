@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'">
+  <title>XtreamServers VPN</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- title bar -->
+  <header class="titlebar">
+    <div class="xs-brand">
+      <svg class="xs-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="7" fill="#1b1c21"/><path d="M9 9l14 14" stroke="#ff4f00" stroke-width="4.2" stroke-linecap="round"/><path d="M23 9L9 23" stroke="#e9eaec" stroke-width="4.2" stroke-linecap="round"/></svg>
+      <span class="xs-word">Xtream<b>Servers</b><small>VPN</small></span>
+    </div>
+    <div class="win-btns">
+      <button class="win-btn" id="btn-min" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
+      <button class="win-btn close" id="btn-close" title="Close" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
+    </div>
+  </header>
+
+  <main id="app">
+    <!-- WireGuard missing -->
+    <section class="view" id="view-wg" hidden>
+      <div class="center-block">
+        <div class="hero-icon"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v5M12 16h.01"/></svg></div>
+        <h1>One more step</h1>
+        <p class="muted" id="wg-text">XtreamServers VPN uses the WireGuard driver for a fast and secure tunnel. Install WireGuard for Windows, then click "Check again".</p>
+        <div class="alert alert-danger" id="wg-error" hidden></div>
+        <button class="btn btn-primary btn-block" id="btn-wg-download">Download WireGuard</button>
+        <button class="btn btn-ghost btn-block mt-1" id="btn-wg-check">Check again</button>
+      </div>
+    </section>
+
+    <!-- Login -->
+    <section class="view" id="view-login" hidden>
+      <div class="login-hero">
+        <span class="eyebrow">Secure · Offshore · No logs</span>
+        <h1>Sign in to <span class="accent">your VPN</span></h1>
+        <p class="muted">Use the VPN username and password from your welcome e-mail or the client area.</p>
+      </div>
+      <form class="card card-body" id="form-login" autocomplete="off">
+        <label class="field"><span>Username</span><input class="input" name="username" required spellcheck="false"></label>
+        <label class="field"><span>Password</span><input class="input" name="password" type="password" required></label>
+        <div class="alert alert-danger" id="login-error" hidden></div>
+        <button class="btn btn-primary btn-block" id="btn-login">Sign in</button>
+      </form>
+      <p class="muted small text-center mt-2">No VPN yet? <a href="#" data-open="https://portal.xtreamservers.com">Get XtreamServers VPN</a></p>
+    </section>
+
+    <!-- Home -->
+    <section class="view" id="view-home" hidden>
+      <div class="status-pill" id="status-pill"><span class="dot"></span><span id="status-text">Not protected</span></div>
+
+      <div class="power-wrap">
+        <div class="power-ring" id="power-ring">
+          <button class="power-btn" id="btn-power" aria-label="Connect">
+            <svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="text-center">
+        <h2 id="home-title">You are not protected</h2>
+        <p class="muted" id="home-sub">Tap the button to connect</p>
+      </div>
+
+      <div class="alert alert-danger" id="home-error" hidden></div>
+
+      <button class="card location-card" id="btn-location">
+        <span class="cc" id="loc-cc">⚡</span>
+        <span class="grow">
+          <span class="label">Location</span>
+          <span class="loc-name" id="loc-name">Fastest location</span>
+        </span>
+        <span class="ping mono" id="loc-ping"></span>
+        <svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+
+      <div class="stats" id="stats" hidden>
+        <div class="stat"><span>Duration</span><b class="mono" id="st-time">00:00:00</b></div>
+        <div class="stat"><span>VPN IP</span><b class="mono" id="st-ip">-</b></div>
+        <div class="stat"><span>Download</span><b class="mono" id="st-rx">0 B</b></div>
+        <div class="stat"><span>Upload</span><b class="mono" id="st-tx">0 B</b></div>
+      </div>
+    </section>
+
+    <!-- Locations -->
+    <section class="view" id="view-locations" hidden>
+      <div class="view-head">
+        <h2>Locations</h2>
+        <button class="btn btn-ghost btn-sm" id="btn-refresh">Refresh</button>
+      </div>
+      <input class="input search" id="loc-search" placeholder="Search locations" spellcheck="false">
+      <div class="loc-list" id="loc-list"></div>
+    </section>
+
+    <!-- Settings -->
+    <section class="view" id="view-settings" hidden>
+      <div class="view-head"><h2>Settings</h2></div>
+
+      <div class="card">
+        <div class="row"><div><b>Signed in as</b><div class="muted small mono" id="set-user"></div></div></div>
+        <div class="row"><div><b>Manage devices & subscription</b><div class="muted small">Opens the client area</div></div>
+          <button class="btn btn-ghost btn-sm" data-open="https://portal.xtreamservers.com">Open</button></div>
+      </div>
+
+      <div class="card">
+        <label class="row toggle"><div><b>Connect on start</b><div class="muted small">Connect to the last location when the app starts</div></div>
+          <input type="checkbox" data-setting="autoConnect"><span class="switch"></span></label>
+        <label class="row toggle"><div><b id="lbl-autostart">Start with Windows</b><div class="muted small">Start minimized in the system tray</div></div>
+          <input type="checkbox" data-setting="startWithWindows"><span class="switch"></span></label>
+        <label class="row toggle"><div><b>Keep running in tray</b><div class="muted small">Closing the window keeps the VPN running</div></div>
+          <input type="checkbox" data-setting="minimizeToTray"><span class="switch"></span></label>
+        <label class="row toggle"><div><b>Disconnect on quit</b><div class="muted small">Turn off the VPN when you quit the app</div></div>
+          <input type="checkbox" data-setting="disconnectOnExit"><span class="switch"></span></label>
+      </div>
+
+      <div class="card">
+        <label class="row toggle"><div><b>Stealth mode</b><div class="muted small" id="stealth-desc">Disguises VPN traffic as normal HTTPS. Use it when a network or country blocks VPNs. A little slower.</div></div>
+          <input type="checkbox" data-setting="stealth" id="set-stealth"><span class="switch"></span></label>
+        <div class="row"><div><b>Kill switch</b><div class="muted small" id="ks-desc">Always on: traffic is blocked if the tunnel drops</div></div><span class="badge" id="ks-badge">ON</span></div>
+      </div>
+
+      <button class="btn btn-danger-ghost btn-block" id="btn-logout">Sign out</button>
+      <p class="muted small text-center mt-2">XtreamServers VPN <span id="app-version"></span></p>
+    </section>
+  </main>
+
+  <nav class="tabbar" id="tabbar" hidden>
+    <button class="tab active" data-tab="home"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>VPN</span></button>
+    <button class="tab" data-tab="locations"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>Locations</span></button>
+    <button class="tab" data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>
