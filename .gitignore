@@ -1,0 +1,6 @@
+node_modules/
+dist/
+wgsrc/
+vendor/mac/wg
+vendor/mac/wireguard-go
+vendor/*.msi

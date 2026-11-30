@@ -1,0 +1,85 @@
+{
+  "name": "xtreamservers-vpn",
+  "productName": "XtreamServers VPN",
+  "version": "1.0.0",
+  "description": "XtreamServers VPN client for Windows",
+  "author": "XtreamServers",
+  "license": "UNLICENSED",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64",
+    "dist:mac": "electron-builder --mac dir --universal",
+    "predist": "node scripts/fetch-wstunnel.js",
+    "fetch:wstunnel": "node scripts/fetch-wstunnel.js"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.xtreamservers.vpn",
+    "productName": "XtreamServers VPN",
+    "copyright": "XtreamServers",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**",
+      "renderer/**",
+      "assets/**",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico",
+      "requestedExecutionLevel": "requireAdministrator",
+      "extraResources": [
+        {
+          "from": "vendor",
+          "to": "vendor",
+          "filter": [
+            "*.msi",
+            "wstunnel.exe"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "XtreamServers VPN",
+      "include": "build/installer.nsh"
+    },
+    "mac": {
+      "target": [
+        "dir"
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.utilities",
+      "identity": null,
+      "hardenedRuntime": false,
+      "extraResources": [
+        {
+          "from": "mac",
+          "to": "mac"
+        },
+        {
+          "from": "vendor/mac",
+          "to": "mac",
+          "filter": [
+            "wg",
+            "wireguard-go",
+            "wstunnel"
+          ]
+        }
+      ],
+      "x64ArchFiles": "Contents/Resources/mac/*",
+      "extendInfo": {
+        "LSUIElement": false
+      }
+    }
+  }
+}
