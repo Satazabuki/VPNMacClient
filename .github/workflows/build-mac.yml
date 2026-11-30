@@ -1,0 +1,76 @@
+name: Build macOS app
+
+on:
+  workflow_dispatch: {}
+  push:
+    tags: ['v*']
+
+jobs:
+  mac:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download WireGuard sources
+        run: |
+          git clone --depth 1 https://github.com/WireGuard/wireguard-go.git wgsrc/wireguard-go
+          git clone --depth 1 https://github.com/WireGuard/wireguard-tools.git wgsrc/wireguard-tools
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: wgsrc/wireguard-go/go.mod
+          cache: false
+
+      - name: Build wireguard-go (universal)
+        working-directory: wgsrc/wireguard-go
+        run: |
+          GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -o wg-go-arm64 .
+          GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -o wg-go-amd64 .
+          lipo -create -output wireguard-go wg-go-arm64 wg-go-amd64
+          lipo -info wireguard-go
+
+      - name: Build wg (universal)
+        working-directory: wgsrc/wireguard-tools/src
+        run: |
+          CFLAGS="-O3 -arch arm64 -arch x86_64" LDFLAGS="-arch arm64 -arch x86_64" make wg
+          lipo -info wg
+
+      - name: Copy binaries
+        run: |
+          mkdir -p vendor/mac
+          cp wgsrc/wireguard-go/wireguard-go vendor/mac/
+          cp wgsrc/wireguard-tools/src/wg vendor/mac/
+          chmod 755 vendor/mac/* mac/xtreamvpn-ctl
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Download wstunnel (stealth mode, universal)
+        run: |
+          node scripts/fetch-wstunnel.js darwin
+          lipo -info vendor/mac/wstunnel
+
+      - name: Build app (universal)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --mac dir --universal
+
+      - name: Sign (ad-hoc) and create DMG
+        run: |
+          APP="$(ls -d dist/mac-universal/*.app | head -1)"
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep "$APP"
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir dmgroot
+          cp -R "$APP" dmgroot/
+          ln -s /Applications dmgroot/Applications
+          hdiutil create -volname "XtreamServers VPN" -srcfolder dmgroot -ov -format UDZO "XtreamServers-VPN-$VERSION.dmg"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: XtreamServers-VPN-mac
+          path: XtreamServers-VPN-*.dmg
