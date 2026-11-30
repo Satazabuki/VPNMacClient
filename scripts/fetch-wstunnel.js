@@ -12,9 +12,44 @@ const { execFileSync } = require('child_process');
 const target = process.argv[2] || process.platform;
 const root = path.join(__dirname, '..');
 
+function headers(url) {
+  const h = { 'User-Agent': 'xtreamservers-vpn-build', Accept: 'application/vnd.github+json' };
+  // na GitHub Actions token sprecava ogranicenje API poziva za deljene IP adrese
+  if (process.env.GITHUB_TOKEN && url.startsWith('https://api.github.com/')) h.Authorization = 'Bearer ' + process.env.GITHUB_TOKEN;
+  return h;
+}
+
+/** Oznaka najnovijeg izdanja bez API-ja: github.com/.../releases/latest preusmerava na .../tag/vX.Y.Z */
+function latestTagViaRedirect() {
+  return new Promise((resolve, reject) => {
+    https.get('https://github.com/erebe/wstunnel/releases/latest', { headers: { 'User-Agent': 'xtreamservers-vpn-build' } }, (res) => {
+      res.resume();
+      const loc = res.headers.location || '';
+      const m = loc.match(/\/tag\/(v[\w.\-]+)$/);
+      m ? resolve(m[1]) : reject(new Error('Could not determine the latest wstunnel version'));
+    }).on('error', reject);
+  });
+}
+
+/** Podaci o izdanju: prvo GitHub API, a ako ne uspe, sastavi linkove po poznatoj semi imena. */
+async function latestRelease() {
+  try {
+    return await get('https://api.github.com/repos/erebe/wstunnel/releases/latest', true);
+  } catch (e) {
+    console.warn('GitHub API: ' + e.message + ' - using direct download links');
+    const tag = await latestTagViaRedirect();
+    const ver = tag.replace(/^v/, '');
+    const names = ['darwin_arm64', 'darwin_amd64', 'windows_amd64'].map((p) => `wstunnel_${ver}_${p}.tar.gz`);
+    return {
+      tag_name: tag,
+      assets: names.map((n) => ({ name: n, browser_download_url: `https://github.com/erebe/wstunnel/releases/download/${tag}/${n}` })),
+    };
+  }
+}
+
 function get(url, asJson) {
   return new Promise((resolve, reject) => {
-    https.get(url, { headers: { 'User-Agent': 'xtreamservers-vpn-build', Accept: 'application/vnd.github+json' } }, (res) => {
+    https.get(url, { headers: headers(url) }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
         res.resume();
         return resolve(get(res.headers.location, asJson));
@@ -55,7 +90,7 @@ async function download(release, suffix, outFile) {
     console.log('wstunnel already present: ' + path.relative(root, out));
     return;
   }
-  const release = await get('https://api.github.com/repos/erebe/wstunnel/releases/latest', true);
+  const release = await latestRelease();
   if (target === 'darwin') {
     const a = out + '-arm64';
     const b = out + '-amd64';
@@ -70,5 +105,6 @@ async function download(release, suffix, outFile) {
 })().catch((e) => {
   console.error('Could not download wstunnel: ' + e.message);
   console.error('Stealth mode will be unavailable in this build.');
-  process.exit(0); // build se nastavlja i bez stealth moda
+  // na GitHub Actions (CI) neka build padne jasno, lokalno se nastavlja bez stealth moda
+  process.exit(process.env.CI ? 1 : 0);
 });
