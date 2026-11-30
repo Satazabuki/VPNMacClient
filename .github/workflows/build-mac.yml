@@ -9,14 +9,14 @@ jobs:
   mac:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Download WireGuard sources
         run: |
           git clone --depth 1 https://github.com/WireGuard/wireguard-go.git wgsrc/wireguard-go
           git clone --depth 1 https://github.com/WireGuard/wireguard-tools.git wgsrc/wireguard-tools
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version-file: wgsrc/wireguard-go/go.mod
           cache: false
@@ -42,14 +42,16 @@ jobs:
           cp wgsrc/wireguard-tools/src/wg vendor/mac/
           chmod 755 vendor/mac/* mac/xtreamvpn-ctl
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Install dependencies
         run: npm install
 
       - name: Download wstunnel (stealth mode, universal)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           node scripts/fetch-wstunnel.js darwin
           lipo -info vendor/mac/wstunnel
