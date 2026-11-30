@@ -1,0 +1,194 @@
+#!/bin/bash
+# XtreamServers VPN - privilegovani helper za macOS.
+# Instalira se u /Library/PrivilegedHelperTools/xtreamvpn (vlasnik root) i poziva preko sudo (NOPASSWD samo za ovaj fajl).
+# Sve ulazne vrednosti se strogo proveravaju jer skripta radi kao root.
+#
+#   xtreamvpn-ctl up ADDRESS DNS HOST PORT SERVER_PUBKEY [stealth SERVER_IP]   (privatni kljuc na stdin)
+#   stealth: HOST=127.0.0.1, PORT=lokalni wstunnel port, SERVER_IP=prava adresa VPN servera (TCP 443)
+#   xtreamvpn-ctl down | status | stats | uninstall
+
+set -u
+PATH=/usr/bin:/bin:/usr/sbin:/sbin
+export PATH
+
+DIR=/Library/PrivilegedHelperTools/xtreamvpn
+WG="$DIR/wg"
+WGGO="$DIR/wireguard-go"
+STATE=/var/run/xtreamvpn
+RUNWG=/var/run/wireguard
+NAME=xtreamvpn
+ANCHOR=com.apple/xtreamvpn
+
+die() { echo "ERROR: $*" >&2; exit 1; }
+[ "$(id -u)" = 0 ] || die "must run as root"
+
+RE_IP='^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$'
+RE_ADDR='^10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}/32$'
+RE_HOST='^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$'
+RE_PORT='^[0-9]{1,5}$'
+RE_KEY='^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$'
+
+utun() { cat "$RUNWG/$NAME.name" 2>/dev/null; }
+
+dns_set() {
+  : > "$STATE/dns"
+  networksetup -listallnetworkservices 2>/dev/null | tail -n +2 | while IFS= read -r svc; do
+    case "$svc" in \**|"") continue ;; esac
+    cur=$(networksetup -getdnsservers "$svc" 2>/dev/null | grep -E '^[0-9a-fA-F:.]+$' | tr '\n' ' ')
+    printf '%s|%s\n' "$svc" "${cur% }" >> "$STATE/dns"
+    networksetup -setdnsservers "$svc" "$1" >/dev/null 2>&1
+  done
+  dscacheutil -flushcache 2>/dev/null; killall -HUP mDNSResponder 2>/dev/null
+}
+
+dns_restore() {
+  [ -f "$STATE/dns" ] || return 0
+  while IFS='|' read -r svc servers; do
+    [ -n "$svc" ] || continue
+    if [ -z "$servers" ]; then
+      networksetup -setdnsservers "$svc" Empty >/dev/null 2>&1
+    else
+      # shellcheck disable=SC2086
+      networksetup -setdnsservers "$svc" $servers >/dev/null 2>&1
+    fi
+  done < "$STATE/dns"
+  rm -f "$STATE/dns"
+  dscacheutil -flushcache 2>/dev/null; killall -HUP mDNSResponder 2>/dev/null
+}
+
+do_down() {
+  if [ -f "$STATE/pftoken" ]; then
+    pfctl -a "$ANCHOR" -F all >/dev/null 2>&1
+    pfctl -X "$(cat "$STATE/pftoken")" >/dev/null 2>&1
+    rm -f "$STATE/pftoken" "$STATE/pf.conf"
+  fi
+  dns_restore
+  if [ -f "$STATE/endpoint" ]; then
+    route -q -n delete -inet "$(cat "$STATE/endpoint")" >/dev/null 2>&1
+    rm -f "$STATE/endpoint"
+  fi
+  local u; u=$(utun)
+  if [ -n "$u" ]; then
+    rm -f "$RUNWG/$u.sock"   # wireguard-go se gasi kad se obrise njegov socket
+    local i=0
+    while [ $i -lt 20 ] && ifconfig "$u" >/dev/null 2>&1; do sleep 0.25; i=$((i + 1)); done
+  fi
+  pkill -f "$WGGO" >/dev/null 2>&1
+  rm -f "$RUNWG/$NAME.name" "$STATE/key"
+  return 0
+}
+
+do_up() {
+  [ $# -eq 5 ] || [ $# -eq 7 ] || die "usage: up ADDRESS DNS HOST PORT SERVER_PUBKEY [stealth SERVER_IP]"
+  local ADDR=$1 DNS=$2 HOST=$3 PORT=$4 PEER=$5 PRIV="" MODE=${6:-} SIP=${7:-}
+  if [ -n "$MODE" ]; then
+    [ "$MODE" = stealth ] || die "bad mode"
+    [ "$HOST" = 127.0.0.1 ] || die "stealth host must be 127.0.0.1"
+    [[ $SIP =~ $RE_IP ]] || die "bad server ip"
+  fi
+  [[ $ADDR =~ $RE_ADDR ]] || die "bad address"
+  [[ $DNS =~ $RE_IP ]] || die "bad dns"
+  [[ $HOST =~ $RE_HOST ]] || die "bad host"
+  [[ $PORT =~ $RE_PORT ]] && [ "$PORT" -ge 1 ] && [ "$PORT" -le 65535 ] || die "bad port"
+  [[ $PEER =~ $RE_KEY ]] || die "bad server key"
+  IFS= read -r PRIV || true
+  [[ $PRIV =~ $RE_KEY ]] || die "bad private key"
+
+  do_down
+  mkdir -p "$STATE" "$RUNWG"
+  chmod 700 "$STATE"
+
+  local EIP GW U IP i TOKEN RIP MTU
+  if [ "$MODE" = stealth ]; then
+    EIP=127.0.0.1; RIP=$SIP; MTU=1280
+  else
+    EIP=$(dscacheutil -q host -a name "$HOST" 2>/dev/null | awk '/^ip_address:/{print $2; exit}')
+    RIP=$EIP; MTU=1420
+  fi
+  [[ $EIP =~ $RE_IP ]] || die "cannot resolve $HOST"
+  GW=$(route -n get default 2>/dev/null | awk '/gateway:/{print $2; exit}')
+  [ -n "$GW" ] || die "no internet connection (no default gateway)"
+
+  WG_TUN_NAME_FILE="$RUNWG/$NAME.name" "$WGGO" utun >/dev/null 2>&1 || die "could not start wireguard-go"
+  i=0
+  while [ $i -lt 25 ]; do
+    U=$(utun)
+    [ -n "$U" ] && [ -S "$RUNWG/$U.sock" ] && break
+    sleep 0.2; i=$((i + 1))
+  done
+  U=$(utun)
+  [ -n "$U" ] && [ -S "$RUNWG/$U.sock" ] || { do_down; die "tunnel interface was not created"; }
+
+  umask 077
+  printf '%s' "$PRIV" > "$STATE/key"
+  if ! "$WG" set "$U" private-key "$STATE/key" peer "$PEER" endpoint "$EIP:$PORT" allowed-ips 0.0.0.0/0 persistent-keepalive 25; then
+    do_down; die "wg set failed"
+  fi
+  rm -f "$STATE/key"
+
+  IP=${ADDR%/32}
+  ifconfig "$U" inet "$IP" "$IP" netmask 255.255.255.255 alias
+  ifconfig "$U" mtu "$MTU" up
+
+  # ruta do pravog VPN servera ide mimo tunela
+  echo "$RIP" > "$STATE/endpoint"
+  route -q -n add -inet "$RIP" "$GW" >/dev/null 2>&1
+  route -q -n add -inet 0.0.0.0/1 -interface "$U" >/dev/null 2>&1
+  route -q -n add -inet 128.0.0.0/1 -interface "$U" >/dev/null 2>&1
+
+  dns_set "$DNS"
+
+  # Kill switch (pf): dozvoljen samo saobracaj kroz tunel, do VPN servera i lokalna mreza. IPv6 blokiran.
+  cat > "$STATE/pf.conf" <<EOF
+pass out quick on lo0 all
+block drop out quick inet6 all
+pass out quick on $U all
+pass out quick inet proto udp from any to $RIP port $PORT
+pass out quick inet proto tcp from any to $RIP port 443
+pass out quick inet proto udp from any port 68 to any port 67
+pass out quick inet from any to { 192.168.0.0/16, 172.16.0.0/12, 169.254.0.0/16, 224.0.0.0/4, 255.255.255.255 }
+block drop out quick all
+EOF
+  # glavni pf ruleset mora da ukljucuje com.apple/* anchore (podrazumevani /etc/pf.conf ih ima)
+  if ! pfctl -s Anchors 2>/dev/null | grep -q 'com.apple'; then
+    pfctl -q -f /etc/pf.conf >/dev/null 2>&1
+  fi
+  TOKEN=$(pfctl -E 2>&1 | awk '/Token/{print $NF; exit}')
+  [ -n "$TOKEN" ] && echo "$TOKEN" > "$STATE/pftoken"
+  pfctl -q -a "$ANCHOR" -f "$STATE/pf.conf" >/dev/null 2>&1 || echo "warning: kill switch rules not loaded" >&2
+
+  echo "ok $U"
+}
+
+do_status() {
+  local u; u=$(utun)
+  if [ -n "$u" ] && [ -S "$RUNWG/$u.sock" ] && ifconfig "$u" >/dev/null 2>&1; then
+    echo "running $u"
+  else
+    echo "stopped"
+  fi
+}
+
+do_stats() {
+  local u; u=$(utun)
+  [ -n "$u" ] || { echo "0 0 0"; return 0; }
+  "$WG" show "$u" dump 2>/dev/null | sed -n 2p | awk -F'\t' '{print $5, $6, $7}'
+}
+
+do_uninstall() {
+  do_down
+  rm -f /etc/sudoers.d/xtreamvpn
+  rm -rf "$STATE" "$DIR"
+  echo "ok"
+}
+
+cmd=${1:-}
+[ $# -gt 0 ] && shift
+case "$cmd" in
+  up) do_up "$@" ;;
+  down) do_down; echo "ok" ;;
+  status) do_status ;;
+  stats) do_stats ;;
+  uninstall) do_uninstall ;;
+  *) die "unknown command" ;;
+esac
