@@ -1,0 +1,17 @@
+{
+  "id": "xtreamservers",
+  "name": "XtreamServers VPN",
+  "company": "XtreamServers",
+  "packageName": "xtreamservers-vpn",
+  "appId": "com.xtreamservers.vpn",
+  "panelUrl": "https://vpn.xtreamservers.com",
+  "portalUrl": "https://portal.xtreamservers.com",
+  "website": "https://xtreamservers.com",
+  "tunnelName": "XtreamVPN",
+  "macHelper": "xtreamvpn",
+  "windowBackground": "#07080a",
+  "logo": "logo.svg",
+  "logoHeight": 24,
+  "wordmark": "Xtream<b>Servers</b>",
+  "tagline": "Secure · Offshore · No logs"
+}

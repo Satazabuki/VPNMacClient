@@ -1,26 +1,26 @@
 {
-  "name": "xtreamservers-vpn",
-  "productName": "XtreamServers VPN",
+  "name": "koddos-vpn",
+  "productName": "KoDDoS VPN",
   "version": "1.0.0",
-  "description": "XtreamServers VPN client for Windows",
-  "author": "XtreamServers",
+  "description": "KoDDoS VPN client for Windows and macOS",
+  "author": "KoDDoS",
   "license": "UNLICENSED",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win nsis --x64",
     "dist:mac": "electron-builder --mac dir --universal",
-    "predist": "node scripts/fetch-wstunnel.js",
-    "fetch:wstunnel": "node scripts/fetch-wstunnel.js"
+    "fetch:wstunnel": "node scripts/fetch-wstunnel.js",
+    "brand": "node scripts/brand.js"
   },
   "devDependencies": {
     "electron": "^33.2.0",
     "electron-builder": "^25.1.8"
   },
   "build": {
-    "appId": "com.xtreamservers.vpn",
-    "productName": "XtreamServers VPN",
-    "copyright": "XtreamServers",
+    "appId": "net.koddos.vpn",
+    "productName": "KoDDoS VPN",
+    "copyright": "KoDDoS",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -29,6 +29,7 @@
       "src/**",
       "renderer/**",
       "assets/**",
+      "brand/**",
       "package.json"
     ],
     "win": {
@@ -40,8 +41,7 @@
           "from": "vendor",
           "to": "vendor",
           "filter": [
-            "*.msi",
-            "wstunnel.exe"
+            "*.msi"
           ]
         }
       ]
@@ -50,7 +50,7 @@
       "oneClick": false,
       "perMachine": true,
       "allowToChangeInstallationDirectory": true,
-      "shortcutName": "XtreamServers VPN",
+      "shortcutName": "KoDDoS VPN",
       "include": "build/installer.nsh"
     },
     "mac": {

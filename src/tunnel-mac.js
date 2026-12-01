@@ -1,14 +1,18 @@
 'use strict';
-// macOS: tunel preko ugradjenih wireguard-go + wg i root helper skripte (xtreamvpn-ctl).
+// macOS: tunnel through the bundled wireguard-go + wg and a root helper script (vpn-ctl).
+// The helper folder is /Library/PrivilegedHelperTools/<brand.macHelper>, so several branded apps can be installed side by side.
 // Helper se instalira jednom (macOS trazi lozinku), posle toga radi bez lozinke preko sudo pravila.
 const { execFile, spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const HELPER_VERSION = '2'; // 2 = podrska za stealth mod
-const HELPER_DIR = '/Library/PrivilegedHelperTools/xtreamvpn';
-const CTL = HELPER_DIR + '/xtreamvpn-ctl';
+const brand = require('./brand');
+
+const HELPER_VERSION = '3'; // 2 = stealth mode, 3 = branded helper folder
+const HELPER_NAME = brand.macHelper;
+const HELPER_DIR = '/Library/PrivilegedHelperTools/' + HELPER_NAME;
+const CTL = HELPER_DIR + '/vpn-ctl';
 
 function resourcesDir() {
   // u zapakovanoj aplikaciji: Contents/Resources/mac ; u razvoju: <projekat>/mac + vendor/mac
@@ -55,12 +59,12 @@ function isInstalled() {
 /** Instalira helper (jednom). macOS prikaze prozor za lozinku administratora. */
 function installHelper() {
   return new Promise((resolve, reject) => {
-    const files = ['xtreamvpn-ctl', 'wg', 'wireguard-go'].map((n) => [n, sourceFile(n)]); // wstunnel radi kao korisnik, ne treba root
+    const files = ['vpn-ctl', 'wg', 'wireguard-go'].map((n) => [n, sourceFile(n)]); // wstunnel radi kao korisnik, ne treba root
     const missing = files.filter(([, p]) => !p).map(([n]) => n);
     if (missing.length) return reject(new Error('Missing app files: ' + missing.join(', ') + '. Please reinstall the app.'));
 
     const q = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'";
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'xtreamvpn-'));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), HELPER_NAME + '-'));
     const script = path.join(tmp, 'install.sh');
     fs.writeFileSync(script, [
       '#!/bin/sh',
@@ -69,19 +73,19 @@ function installHelper() {
       'mkdir -p "$D"',
       ...files.map(([n, p]) => `cp ${q(p)} "$D/${n}"`),
       'chown -R root:wheel "$D"',
-      'chmod 755 "$D" "$D/xtreamvpn-ctl" "$D/wg" "$D/wireguard-go"',
+      'chmod 755 "$D" "$D/vpn-ctl" "$D/wg" "$D/wireguard-go"',
       'xattr -dr com.apple.quarantine "$D" 2>/dev/null || true',
       `echo ${q(HELPER_VERSION)} > "$D/version"`,
       'chmod 644 "$D/version"',
-      'T=$(mktemp /tmp/xtreamvpn-sudoers.XXXXXX)',
-      'echo "%staff ALL=(root) NOPASSWD: $D/xtreamvpn-ctl" > "$T"',
+      `T=$(mktemp /tmp/${HELPER_NAME}-sudoers.XXXXXX)`,
+      'echo "%staff ALL=(root) NOPASSWD: $D/vpn-ctl" > "$T"',
       'chmod 440 "$T"',
       'chown root:wheel "$T"',
-      'if /usr/sbin/visudo -cf "$T" >/dev/null; then mv "$T" /etc/sudoers.d/xtreamvpn; else rm -f "$T"; exit 3; fi',
+      `if /usr/sbin/visudo -cf "$T" >/dev/null; then mv "$T" /etc/sudoers.d/${HELPER_NAME}; else rm -f "$T"; exit 3; fi`,
       '',
     ].join('\n'), { mode: 0o700 });
 
-    const osa = `do shell script "/bin/sh " & quoted form of ${JSON.stringify(script)} with prompt "XtreamServers VPN needs to install its secure tunnel component." with administrator privileges`;
+    const osa = `do shell script "/bin/sh " & quoted form of ${JSON.stringify(script)} with prompt "${brand.name} needs to install its secure tunnel component." with administrator privileges`;
     execFile('/usr/bin/osascript', ['-e', osa], { timeout: 120000 }, (err, _out, stderr) => {
       fs.rmSync(tmp, { recursive: true, force: true });
       if (err) {
@@ -131,4 +135,4 @@ async function uninstallHelper() {
   await ctl(['uninstall'], null, 30000);
 }
 
-module.exports = { isInstalled, installHelper, uninstallHelper, serviceState, up, down, stats, NAME: 'xtreamvpn' };
+module.exports = { isInstalled, installHelper, uninstallHelper, serviceState, up, down, stats, NAME: HELPER_NAME };

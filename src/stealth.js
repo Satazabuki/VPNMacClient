@@ -17,6 +17,8 @@ function binary() {
 }
 
 function available() {
+  // Windows: not shipped - antivirus programs (Microsoft Defender: Trojan:Win32/Kepavll!rfn) flag wstunnel.exe
+  if (process.platform === 'win32') return false;
   return !!binary();
 }
 

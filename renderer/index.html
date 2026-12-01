@@ -1,17 +1,18 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'">
-  <title>XtreamServers VPN</title>
+  <title>VPN</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="../brand/theme.css">
 </head>
 <body>
   <!-- title bar -->
   <header class="titlebar">
     <div class="xs-brand">
-      <svg class="xs-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="7" fill="#1b1c21"/><path d="M9 9l14 14" stroke="#ff4f00" stroke-width="4.2" stroke-linecap="round"/><path d="M23 9L9 23" stroke="#e9eaec" stroke-width="4.2" stroke-linecap="round"/></svg>
-      <span class="xs-word">Xtream<b>Servers</b><small>VPN</small></span>
+      <img class="brand-logo" id="brand-logo" alt="" hidden>
+      <span class="xs-word"><span id="brand-word"></span><small>VPN</small></span>
     </div>
     <div class="win-btns">
       <button class="win-btn" id="btn-min" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
@@ -25,7 +26,7 @@
       <div class="center-block">
         <div class="hero-icon"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v5M12 16h.01"/></svg></div>
         <h1>One more step</h1>
-        <p class="muted" id="wg-text">XtreamServers VPN uses the WireGuard driver for a fast and secure tunnel. Install WireGuard for Windows, then click "Check again".</p>
+        <p class="muted" id="wg-text"><span data-brand="name">This app</span> uses the WireGuard driver for a fast and secure tunnel. Install WireGuard for Windows, then click "Check again".</p>
         <div class="alert alert-danger" id="wg-error" hidden></div>
         <button class="btn btn-primary btn-block" id="btn-wg-download">Download WireGuard</button>
         <button class="btn btn-ghost btn-block mt-1" id="btn-wg-check">Check again</button>
@@ -35,7 +36,7 @@
     <!-- Login -->
     <section class="view" id="view-login" hidden>
       <div class="login-hero">
-        <span class="eyebrow">Secure · Offshore · No logs</span>
+        <span class="eyebrow" id="brand-tagline">Secure · Offshore · No logs</span>
         <h1>Sign in to <span class="accent">your VPN</span></h1>
         <p class="muted">Use the VPN username and password from your welcome e-mail or the client area.</p>
       </div>
@@ -45,7 +46,7 @@
         <div class="alert alert-danger" id="login-error" hidden></div>
         <button class="btn btn-primary btn-block" id="btn-login">Sign in</button>
       </form>
-      <p class="muted small text-center mt-2">No VPN yet? <a href="#" data-open="https://portal.xtreamservers.com">Get XtreamServers VPN</a></p>
+      <p class="muted small text-center mt-2">No VPN yet? <a href="#" data-open="portal">Get <span data-brand="name">VPN</span></a></p>
     </section>
 
     <!-- Home -->
@@ -102,7 +103,7 @@
       <div class="card">
         <div class="row"><div><b>Signed in as</b><div class="muted small mono" id="set-user"></div></div></div>
         <div class="row"><div><b>Manage devices & subscription</b><div class="muted small">Opens the client area</div></div>
-          <button class="btn btn-ghost btn-sm" data-open="https://portal.xtreamservers.com">Open</button></div>
+          <button class="btn btn-ghost btn-sm" data-open="portal">Open</button></div>
       </div>
 
       <div class="card">
@@ -117,13 +118,13 @@
       </div>
 
       <div class="card">
-        <label class="row toggle"><div><b>Stealth mode</b><div class="muted small" id="stealth-desc">Disguises VPN traffic as normal HTTPS. Use it when a network or country blocks VPNs. A little slower.</div></div>
+        <label class="row toggle" id="row-stealth"><div><b>Stealth mode</b><div class="muted small" id="stealth-desc">Disguises VPN traffic as normal HTTPS. Use it when a network or country blocks VPNs. A little slower.</div></div>
           <input type="checkbox" data-setting="stealth" id="set-stealth"><span class="switch"></span></label>
         <div class="row"><div><b>Kill switch</b><div class="muted small" id="ks-desc">Always on: traffic is blocked if the tunnel drops</div></div><span class="badge" id="ks-badge">ON</span></div>
       </div>
 
       <button class="btn btn-danger-ghost btn-block" id="btn-logout">Sign out</button>
-      <p class="muted small text-center mt-2">XtreamServers VPN <span id="app-version"></span></p>
+      <p class="muted small text-center mt-2"><span data-brand="name"></span> <span id="app-version"></span></p>
     </section>
   </main>
 

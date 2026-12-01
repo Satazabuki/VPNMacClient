@@ -1,0 +1,3 @@
+/* XtreamServers VPN - dark theme, like xtreamservers.com (night #07080a, panels #0f1013, orange #ff4f00, Geist).
+   The base styles.css already has these colours, so only the font is set here. */
+:root { --logo-height: 24px; }

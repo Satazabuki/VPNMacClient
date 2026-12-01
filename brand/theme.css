@@ -1,0 +1,34 @@
+/* KoDDoS VPN - light theme, like the KoDDoS 2026 client area (white / light grey, blue #0071E1, Archivo + Chakra Petch).
+   Archivo and Chakra Petch are used when installed (or put the .woff2 files in renderer/fonts), otherwise Segoe UI / SF. */
+@font-face { font-family: Archivo; src: local("Archivo"), url("../renderer/fonts/Archivo-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Chakra Petch"; src: local("Chakra Petch"), url("../renderer/fonts/ChakraPetch-SemiBold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+
+:root {
+  color-scheme: light;
+  --brand: #0071E1; --brand-2: #3b97f0; --brand-ink: #0058B0; --brand-hover: #0079F2;
+  --brand-rgb: 0 113 225;
+  --brand-grad: linear-gradient(180deg, #1a8cff, #0071E1);
+  --bg: #F4F6FB; --surface: #ffffff; --surface-2: #EEF2F8; --border: #DBDFE2; --border-strong: #B9C1CC;
+  --text: #2A3342; --head: #0B0E2D; --muted: #6B7380;
+  --card-grad: #ffffff; --input-bg: #ffffff;
+  --success: #3E8A0E; --success-soft: rgba(78, 159, 18, .12);
+  --warning: #A86A00;
+  --danger: #E31D1D; --danger-soft: rgba(227, 29, 29, .08); --danger-text: #C81818;
+  --radius: 12px; --radius-sm: 8px;
+  --shadow: 0 10px 30px rgba(11, 14, 45, .07);
+  --hover: rgba(0, 113, 225, .06); --btn-bg: #ffffff;
+  --body-bg: radial-gradient(520px 340px at 100% -8%, rgba(0, 113, 225, .09), transparent 62%), #F4F6FB;
+  --titlebar-border: #E3E7EE; --tabbar-bg: rgba(255, 255, 255, .95); --scrollbar: #C9D0DA;
+  --ring-glow: radial-gradient(circle, rgba(0, 113, 225, .05), transparent 70%); --ring-dash: #D3D9E2;
+  --power-bg: linear-gradient(180deg, #ffffff, #EEF2F8); --power-border: #D3D9E2;
+  --power-shadow: 0 1px 0 #fff inset, 0 18px 40px -18px rgba(11, 14, 45, .35);
+  --switch-off: #D5DAE1; --switch-knob: #ffffff; --cc-bg: #EEF2F8;
+  --font: Archivo, "Segoe UI Variable Text", "Segoe UI", -apple-system, system-ui, sans-serif;
+  --display: "Chakra Petch", Archivo, "Segoe UI Variable Display", "Segoe UI", -apple-system, system-ui, sans-serif;
+  --logo-height: 26px;
+}
+.btn-primary { box-shadow: 0 6px 16px rgba(0, 113, 225, .25); }
+.power-ring.connected { box-shadow: 0 0 70px -12px rgba(0, 113, 225, .45); }
+.status-pill.connecting { background: rgba(217, 138, 0, .12); border-color: rgba(217, 138, 0, .35); }
+.win-btn.close:hover { color: #fff; }
+.xs-word small { color: var(--brand); }

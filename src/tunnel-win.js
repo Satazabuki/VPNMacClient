@@ -1,17 +1,17 @@
 'use strict';
 // Upravljanje WireGuard tunelom preko zvanicnog WireGuard za Windows (tunnel service).
-// Tunel "XtreamVPN" se pokrece kao Windows servis "WireGuardTunnel$XtreamVPN".
+// The tunnel (brand.tunnelName, e.g. "KoDDoSVPN") runs as the Windows service "WireGuardTunnel$<name>".
 // Sa AllowedIPs 0.0.0.0/0, ::/0 WireGuard automatski ukljucuje kill switch.
 const { execFile } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-const NAME = 'XtreamVPN';
+const NAME = require('./brand').tunnelName;
 const SERVICE = 'WireGuardTunnel$' + NAME;
 const WG_DIR = path.join(process.env.ProgramFiles || 'C:\\Program Files', 'WireGuard');
 const WIREGUARD = path.join(WG_DIR, 'wireguard.exe');
 const WG = path.join(WG_DIR, 'wg.exe');
-const DATA_DIR = path.join(process.env.ProgramData || 'C:\\ProgramData', 'XtreamVPN');
+const DATA_DIR = path.join(process.env.ProgramData || 'C:\\ProgramData', NAME);
 const CONF = path.join(DATA_DIR, NAME + '.conf');
 const ROUTE_FILE = path.join(DATA_DIR, 'stealth-route.txt');
 

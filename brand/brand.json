@@ -1,0 +1,17 @@
+{
+  "id": "koddos",
+  "name": "KoDDoS VPN",
+  "company": "KoDDoS",
+  "packageName": "koddos-vpn",
+  "appId": "net.koddos.vpn",
+  "panelUrl": "https://vpn.xtreamservers.com",
+  "portalUrl": "https://koddos.net/clients",
+  "website": "https://koddos.net",
+  "tunnelName": "KoDDoSVPN",
+  "macHelper": "koddosvpn",
+  "windowBackground": "#F4F6FB",
+  "logo": "logo.svg",
+  "logoHeight": 26,
+  "wordmark": "",
+  "tagline": "Secure · Offshore · No logs"
+}

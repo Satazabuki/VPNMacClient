@@ -1,6 +1,7 @@
 'use strict';
 // Klijent za Client API centralnog VPN panela.
-const BASE = 'https://vpn.xtreamservers.com/api/client.php';
+const brand = require('./brand');
+const BASE = brand.panelUrl + '/api/client.php';
 
 class ApiError extends Error {
   constructor(message, status, code) {

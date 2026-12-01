@@ -1,9 +1,17 @@
 name: Build macOS app
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      brand:
+        description: 'Brand (folder in brands/)'
+        required: true
+        default: koddos
   push:
     tags: ['v*']
+
+env:
+  BRAND: ${{ inputs.brand || 'koddos' }}
 
 jobs:
   mac:
@@ -40,7 +48,7 @@ jobs:
           mkdir -p vendor/mac
           cp wgsrc/wireguard-go/wireguard-go vendor/mac/
           cp wgsrc/wireguard-tools/src/wg vendor/mac/
-          chmod 755 vendor/mac/* mac/xtreamvpn-ctl
+          chmod 755 vendor/mac/* mac/vpn-ctl
 
       - uses: actions/setup-node@v5
         with:
@@ -48,6 +56,9 @@ jobs:
 
       - name: Install dependencies
         run: npm install
+
+      - name: Apply brand
+        run: node scripts/brand.js "$BRAND"
 
       - name: Download wstunnel (stealth mode, universal)
         env:
@@ -67,12 +78,14 @@ jobs:
           codesign --force --deep --sign - "$APP"
           codesign --verify --deep "$APP"
           VERSION=$(node -p "require('./package.json').version")
+          NAME=$(node -p "require('./package.json').productName")
+          FILE=$(echo "$NAME" | tr ' ' '-')
           mkdir dmgroot
           cp -R "$APP" dmgroot/
           ln -s /Applications dmgroot/Applications
-          hdiutil create -volname "XtreamServers VPN" -srcfolder dmgroot -ov -format UDZO "XtreamServers-VPN-$VERSION.dmg"
+          hdiutil create -volname "$NAME" -srcfolder dmgroot -ov -format UDZO "$FILE-$VERSION-mac.dmg"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: XtreamServers-VPN-mac
-          path: XtreamServers-VPN-*.dmg
+          name: ${{ env.BRAND }}-vpn-mac
+          path: '*-mac.dmg'

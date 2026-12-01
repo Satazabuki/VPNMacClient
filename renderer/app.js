@@ -1,5 +1,5 @@
 'use strict';
-/* XtreamServers VPN - UI logika. Sva komunikacija ide preko window.vpn (preload). */
+/* VPN app - UI logic. Everything goes through window.vpn (preload). Brand texts come from vpn:init. */
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -9,10 +9,22 @@ const ui = {
   servers: [],
   pings: {},
   selectedId: 0,          // 0 = najbrza lokacija
+  brand: {},
   timer: null,
 };
 
 /* ------------------------------------------------------------------ helpers */
+
+/** Name, logo and tagline of the active brand (brand/brand.json). */
+function applyBrand(b) {
+  ui.brand = b;
+  document.title = b.name || 'VPN';
+  $$('[data-brand="name"]').forEach((el) => { el.textContent = b.name || ''; });
+  if (b.logo) { const img = $('#brand-logo'); img.src = b.logo; img.alt = b.name || ''; img.hidden = false; }
+  $('#brand-word').innerHTML = b.wordmark || '';   // from the brand file shipped with the app, not from the network
+  if (b.tagline) $('#brand-tagline').textContent = b.tagline;
+}
+
 
 function show(view) {
   $$('.view').forEach((v) => { v.hidden = v.id !== 'view-' + view; });
@@ -228,7 +240,7 @@ async function enterApp(username, settings) {
   $('#set-user').textContent = username;
   if (settings) {
     $$('[data-setting]').forEach((cb) => { cb.checked = !!settings[cb.dataset.setting]; });
-    ui.stealth = !!settings.stealth;
+    ui.stealth = !!settings.stealth && !$('#row-stealth').hidden;
   }
   show('home');
   await loadServers();
@@ -238,7 +250,11 @@ async function enterApp(username, settings) {
 
 $('#btn-min').addEventListener('click', () => window.vpn.minimize());
 $('#btn-close').addEventListener('click', () => window.vpn.close());
-$$('[data-open]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); window.vpn.open(a.dataset.open); }));
+$$('[data-open]').forEach((a) => a.addEventListener('click', (e) => {
+  e.preventDefault();
+  const t = a.dataset.open;
+  window.vpn.open(t === 'portal' ? ui.brand.portalUrl : t === 'website' ? ui.brand.website : t);
+}));
 $$('.tab').forEach((t) => t.addEventListener('click', () => {
   show(t.dataset.tab);
   if (t.dataset.tab === 'locations') refreshPings();
@@ -331,17 +347,19 @@ window.vpn.onLoggedOut(({ message }) => {
 
 async function boot() {
   const s = await window.vpn.init();
+  applyBrand(s.brand || {});
   $('#app-version').textContent = 'v' + s.version;
   ui.isMac = s.platform === 'darwin';
   ui.stealth = !!(s.settings && s.settings.stealth);
   if (!s.stealthAvailable) {
-    $('#set-stealth').disabled = true;
-    $('#stealth-desc').textContent = 'Not included in this app version.';
+    // no stealth in this build (Windows): hide the option
+    $('#row-stealth').hidden = true;
+    ui.stealth = false;
   }
   if (ui.isMac) {
     document.body.classList.add('mac');
     $('#lbl-autostart').textContent = 'Start at login';
-    $('#wg-text').textContent = 'To create the secure tunnel, XtreamServers VPN installs a small system component. macOS will ask for your password once.';
+    $('#wg-text').textContent = 'To create the secure tunnel, ' + (ui.brand.name || 'the app') + ' installs a small system component. macOS will ask for your password once.';
     $('#btn-wg-download').textContent = 'Install';
     $('#btn-wg-check').hidden = true;
   }

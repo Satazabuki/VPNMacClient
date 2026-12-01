@@ -9,8 +9,9 @@ const store = require('./store');
 const { pingHost } = require('./ping');
 const { generateKeyPair } = require('./keys');
 const stealth = require('./stealth');
+const brand = require('./brand');
 
-const PORTAL_URL = 'https://portal.xtreamservers.com';
+const PORTAL_URL = brand.portalUrl;
 const HANDSHAKE_OK = 180; // sekundi
 const IS_MAC = process.platform === 'darwin';
 
@@ -98,7 +99,7 @@ async function connect(serverId) {
   if (busy) return;
   busy = true;
   const server = servers.find((s) => s.id === serverId) || null;
-  const useStealth = !!store.get('stealth');
+  const useStealth = !!store.get('stealth') && stealth.available();
   setState({ status: 'connecting', serverId, server, error: '', stealth: useStealth });
   try {
     if (useStealth && !stealth.available()) throw new Error('Stealth mode is not included in this app build.');
@@ -237,8 +238,8 @@ function createWindow() {
       ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 16, y: 16 } }
       : { frame: false }),
     show: false,
-    backgroundColor: '#07080a',
-    title: 'XtreamServers VPN',
+    backgroundColor: brand.windowBackground || '#07080a',
+    title: brand.name,
     icon: asset('icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -271,10 +272,10 @@ function updateTray() {
   const connected = state.status === 'connected';
   tray.setImage(trayImage(connected ? 'tray-on.png' : 'tray-off.png'));
   tray.setToolTip(connected
-    ? `XtreamServers VPN - connected${state.server ? ' (' + state.server.name + ')' : ''}`
-    : 'XtreamServers VPN - disconnected');
+    ? `${brand.name} - connected${state.server ? ' (' + state.server.name + ')' : ''}`
+    : `${brand.name} - disconnected`);
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Open XtreamServers VPN', click: showWindow },
+    { label: 'Open ' + brand.name, click: showWindow },
     { type: 'separator' },
     connected
       ? { label: 'Disconnect', click: () => disconnect() }
@@ -315,11 +316,13 @@ ipcMain.handle('vpn:init', async () => {
     platform: process.platform,
     loggedIn: !!s.token,
     username: s.username,
-    settings: { autoConnect: s.autoConnect, disconnectOnExit: s.disconnectOnExit, minimizeToTray: s.minimizeToTray, startWithWindows: s.startWithWindows, stealth: s.stealth },
+    settings: { autoConnect: s.autoConnect, disconnectOnExit: s.disconnectOnExit, minimizeToTray: s.minimizeToTray, startWithWindows: s.startWithWindows, stealth: !!s.stealth && stealth.available() },
     stealthAvailable: stealth.available(),
     status: { ...state },
     lastServerId: s.lastServerId,
     version: app.getVersion(),
+    brand: { name: brand.name, company: brand.company, portalUrl: brand.portalUrl, website: brand.website,
+             logo: '../brand/' + brand.logo, wordmark: brand.wordmark || '', tagline: brand.tagline || '' },
   };
 });
 
@@ -385,7 +388,7 @@ ipcMain.handle('vpn:installHelper', async () => {
   }
 });
 ipcMain.on('app:open', (_e, url) => {
-  const allowed = [PORTAL_URL, 'https://www.wireguard.com/install/', 'https://xtreamservers.com'];
+  const allowed = [PORTAL_URL, 'https://www.wireguard.com/install/', brand.website].filter(Boolean);
   if (allowed.some((a) => String(url).startsWith(a))) shell.openExternal(String(url));
 });
 ipcMain.on('win:minimize', () => win && win.minimize());
@@ -397,7 +400,7 @@ app.on('second-instance', showWindow);
 app.on('activate', showWindow); // klik na ikonicu u Dock-u (Mac)
 
 app.whenReady().then(async () => {
-  app.setAppUserModelId('com.xtreamservers.vpn');
+  app.setAppUserModelId(brand.appId);
   createWindow();
   tray = new Tray(trayImage('tray-off.png'));
   tray.on('click', showWindow);
